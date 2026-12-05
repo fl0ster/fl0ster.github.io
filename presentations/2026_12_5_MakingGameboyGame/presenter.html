@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Presenter view · GB Studio</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  html, body { overflow: auto; }
+  body::after { display: none; }
+  .p-wrap { max-width: 1180px; margin: 0 auto; padding: 28px 32px 40px; display: grid; grid-template-columns: 1fr 330px; gap: 24px; }
+  .p-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dashed rgba(165,99,189,.4); padding-bottom: 14px; }
+  .p-title { font: italic 46px/1.05 var(--serif); color: var(--cream); }
+  .p-part { font: 400 14px/1 var(--pixel); letter-spacing: .12em; color: var(--lite); margin-bottom: 10px; }
+  .p-slide { font: 700 22px/1 var(--pixel); color: var(--hot); white-space: nowrap; }
+  .notes-box .win-body { font-size: 21px; line-height: 1.55; min-height: 380px; }
+  .notes-box ul, .notes-box ol { padding-left: 26px; margin: 10px 0; }
+  .notes-box li { margin: 6px 0; }
+  .notes-box ul.check { list-style: none; padding-left: 0; }
+  .notes-box ul.check li::before { content: '☐ '; color: var(--lite); }
+  .notes-box p { margin: 8px 0; }
+  .side { display: flex; flex-direction: column; gap: 18px; }
+  .clock { font: 700 52px/1 var(--pixel); color: var(--cream); text-align: center; }
+  .clock small { display: block; font: 400 13px/1.4 var(--pixel); color: var(--dim); letter-spacing: .1em; margin-top: 6px; }
+  .next { font: italic 28px/1.2 var(--serif); color: var(--cream); }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btns button { flex: 1; font: 700 16px/1 var(--pixel); padding: 14px 10px; color: var(--cream); background: var(--panel); border: 2px solid; border-color: var(--bevel-l) var(--bevel-d) var(--bevel-d) var(--bevel-l); cursor: pointer; }
+  .btns button:active { border-color: var(--bevel-d) var(--bevel-l) var(--bevel-l) var(--bevel-d); }
+  .steps { display: flex; gap: 6px; margin-top: 10px; }
+  .steps i { flex: 1; height: 10px; background: rgba(165,99,189,.25); }
+  .steps i.on { background: var(--hot); }
+  .waiting { grid-column: 1 / -1; font: 400 18px/1.5 var(--pixel); color: var(--dim); }
+</style>
+</head>
+<body>
+<div class="p-wrap">
+  <div class="p-head">
+    <div><p class="p-part" id="part">—</p><p class="p-title" id="title">Waiting for the presentation…</p></div>
+    <p class="p-slide" id="num">— / —</p>
+  </div>
+  <div class="win notes-box">
+    <div class="win-bar"><span>notes.txt</span><i></i><i></i><i></i></div>
+    <div class="win-body" id="notes"><p class="dim">Open the presentation (index.html) and press <b>P</b>, or switch slides.</p></div>
+  </div>
+  <div class="side">
+    <div class="win"><div class="win-bar"><span>time</span><i></i><i></i><i></i></div>
+      <div class="win-body"><p class="clock" id="timer">00:00<small>since start · target ~30 min</small></p><p class="clock" id="now" style="font-size:26px;margin-top:14px">--:--</p></div></div>
+    <div class="win"><div class="win-bar"><span>next</span><i></i><i></i><i></i></div>
+      <div class="win-body"><p class="next" id="next">—</p><div class="steps" id="steps"></div></div></div>
+    <div class="btns">
+      <button id="prev">◀ back</button><button id="nextb">next ▶</button>
+      <button id="reset">reset timer</button>
+    </div>
+  </div>
+</div>
+<script>
+  const ch = new BroadcastChannel('gb-deck');
+  const $ = (id) => document.getElementById(id);
+  let start = null;
+  ch.onmessage = ({ data }) => {
+    if (data.type !== 'state') return;
+    if (start === null && (data.idx > 0 || data.step > 0)) start = Date.now();
+    $('part').textContent = data.part;
+    $('title').textContent = data.title;
+    $('num').textContent = `${data.idx + 1} / ${data.total}`;
+    $('notes').innerHTML = data.notes || '<p class="dim">no notes</p>';
+    $('next').textContent = data.nextTitle;
+    $('steps').innerHTML = Array.from({ length: data.steps + 1 }, (_, i) => `<i class="${i <= data.step ? 'on' : ''}"></i>`).join('');
+  };
+  ch.postMessage({ type: 'hello' });
+  $('prev').onclick = () => ch.postMessage({ type: 'prev' });
+  $('nextb').onclick = () => ch.postMessage({ type: 'next' });
+  $('reset').onclick = () => { start = Date.now(); };
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); ch.postMessage({ type: 'next' }); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); ch.postMessage({ type: 'prev' }); }
+  });
+  setInterval(() => {
+    const s = start ? Math.floor((Date.now() - start) / 1000) : 0;
+    $('timer').firstChild.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    $('now').textContent = new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+  }, 500);
+</script>
+</body>
+</html>

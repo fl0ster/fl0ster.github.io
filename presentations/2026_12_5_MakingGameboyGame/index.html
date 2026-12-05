@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Make a Game Boy Game in GB Studio</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="deck">
+  <!-- fixed "home page" elements -->
+  <header class="topbar">
+    <span class="tb-part" id="part-name">PART I · GAME BOY</span>
+  </header>
+
+  <div id="labels3d"></div>
+
+  <!-- ============================================================ PART I -->
+
+  <!-- 1. INTRO -->
+  <section class="slide" data-scene="intro" data-part="PART I · GAME BOY" data-title="Intro">
+    <div class="col-left">
+      <p class="kicker">§ 01 · Introduction</p>
+      <h1 class="title-xl">Your own game<br>for the <em>Game Boy</em></h1><br/>
+      <div class="win about">
+        <div class="win-bar"><span>about_me.txt</span><i></i><i></i><i></i></div>
+        <div class="win-body about-body">
+          <img class="avatar" data-todo="author.jpg" alt="Filip Loster">
+          <div>
+            <p class="big-name">Filip Loster</p>
+            <p><a>www.filiploster.com</a></p>
+            <p class="dim">GameDev Since 2011</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. HISTORY -->
+  <section class="slide" data-scene="history" data-part="PART I · GAME BOY" data-title="History" data-steps="1">
+    <p class="kicker">§ 02 · history</p>
+    <h2 class="title-md">History</h2>
+    <div class="history-bottom">
+      <div class="win" data-until="0">
+        <div class="win-bar"><span>competition_1989-1992.xls</span><i></i><i></i><i></i></div>
+        <table class="retro-table">
+          <thead><tr><th>Console</th><th>Year</th><th>Screen</th><th>Batteries</th></tr></thead>
+          <tbody>
+            <tr class="hot"><td>Game Boy</td><td>1989</td><td>4 shades, no backlight</td><td>4×AA · <b>15–30 h</b></td></tr>
+            <tr><td>Atari Lynx</td><td>1989</td><td>color, backlit</td><td>6×AA · 4–5 h</td></tr>
+            <tr><td>Sega Game Gear</td><td>1990</td><td>color, backlit</td><td>6×AA · 3–5 h</td></tr>
+            <tr><td>Watara Supervision</td><td>1992</td><td>4 shades</td><td>4×AA</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sales" data-step="1">
+        <p class="sales-num">~119<small> million</small></p>
+        <p class="dim">Game Boys sold (GB + GBC)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. LIMITATIONS -->
+  <section class="slide" data-scene="hardware" data-part="PART I · GAME BOY" data-title="Hardware limitations">
+    <div class="col-left narrow">
+      <p class="kicker">§ 03 · hardware</p>
+      <h2 class="title-md">Hardware<br><em>limitations</em></h2>
+      <dl class="specs">
+        <div data-step="1"><dt>CPU</dt><dd>Sharp SM83, ~4.19 MHz</dd></div>
+        <div data-step="2"><dt>RAM / VRAM</dt><dd><b>8 KB</b> / <b>8 KB</b></dd></div>
+        <div data-step="3"><dt>Screen</dt><dd>160 × 144 px, <b>4 shades</b></dd></div>
+        <div data-step="4"><dt>Tiles</dt><dd>8 × 8 px, max <b>384</b> unique in VRAM</dd></div>
+        <div data-step="5"><dt>Sprites</dt><dd>40 on screen, <b>max 10 per line</b></dd></div>
+        <div data-step="6"><dt>Sound</dt><dd>4 channels: 2× pulse, wave, noise</dd></div>
+        <div data-step="7"><dt>Framebuffer</dt><dd><b>none</b>: you can’t draw a single pixel, everything is tiles</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 4. CARTRIDGE -->
+  <section class="slide" data-scene="cartridge" data-part="PART I · GAME BOY" data-title="Cartridge = hardware expansion">
+    <div class="col-left narrow">
+      <p class="kicker">§ 04 · cartridge</p>
+      <h2 class="title-md">The cartridge is <em>hardware</em></h2>
+      <div class="cart-swap">
+        <div class="cart-intro" data-until="0">
+          <div class="win boot-log">
+            <div class="win-bar"><span>boot.log</span><i></i><i></i><i></i></div>
+            <div class="win-body mono">
+              <p><b>$0000</b> boot ROM, 256 B: logo + checksum</p>
+              <p><b>$FF50</b> ← 1: the boot ROM switches itself off</p>
+              <p><b>$0100</b> jump to the cartridge. That’s the whole “system”.</p>
+            </div>
+          </div>
+          <ul class="bullets">
+            <li><b>No operating system</b>: the game has the entire hardware to itself.</li>
+            <li>The cartridge sits <b>directly on the CPU bus</b> (address, data, read/write), so it can contain <b>any hardware</b>.</li>
+          </ul>
+        </div>
+        <dl class="specs cart-specs">
+          <div data-step="1"><dt>MBC</dt><dd>the CPU sees 32 KB of ROM at a time, the mapper swaps banks → games up to <b>8 MB</b></dd></div>
+          <div data-step="2"><dt>Battery + SRAM</dt><dd>game saves (Link’s Awakening, Pokémon Red/Blue); battery dies = <b>save is gone</b></dd></div>
+          <div data-step="3"><dt>RTC clock</dt><dd>Pokémon Gold/Silver (MBC3): <b>day and night</b>, weekday events</dd></div>
+          <div data-step="4"><dt>Rumble</dt><dd>Pokémon Pinball (1999): a motor and an <b>AAA battery in the cartridge</b></dd></div>
+          <div data-step="5"><dt>Accelerometer</dt><dd>Kirby Tilt ’n’ Tumble (MBC7, 2000): you play by <b>tilting</b></dd></div>
+          <div data-step="6"><dt>Camera</dt><dd>Game Boy Camera (1998): 128×112, 30 photos; Guinness World Record for the <b>smallest digital camera</b></dd></div>
+          <div data-step="7"><dt>Sonar</dt><dd>Pocket Sonar (Bandai, 1998, Japan): <b>a fish finder for anglers</b></dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. PPU -->
+  <section class="slide" data-scene="ppu" data-part="PART I · GAME BOY" data-title="How the PPU builds the picture" data-steps="4">
+    <div class="col-left narrow">
+      <p class="kicker">§ 05 · PPU</p>
+      <h2 class="title-md">How the PPU<br><em>builds the picture</em></h2>
+      <div class="ppu-swap">
+      <div class="ppu-main" data-until="2">
+      <ol class="layers">
+        <li><b>Background</b><span>32×32 tile map, hardware scrolling</span></li>
+        <li><b>Window</b><span>opaque layer for the HUD, dialogue, menus</span></li>
+        <li><b>Sprites (OAM)</b><span>40 objects: position, tile, palette, flip</span></li>
+      </ol>
+      <div class="win frame-budget" data-step="2">
+        <div class="win-bar"><span>one_frame.exe</span><i></i><i></i><i></i></div>
+        <div class="win-body">
+          <div class="lines-bar"><div class="lines-visible">144 visible lines</div><div class="lines-vblank">10 · VBlank</div><i class="lines-marker" id="ppu-marker"></i></div>
+          <p class="mono small">154 lines × 456 cycles = 70,224 cycles ≈ <b>16.7 ms</b> → ~60 fps</p>
+        </div>
+      </div>
+      </div>
+      <div class="win oam-win" data-step="3" data-until="3">
+        <div class="win-bar"><span>oam.exe</span><i></i><i></i><i></i></div>
+        <div class="win-body">
+          <p class="oam-lead"><b>OAM</b> (Object Attribute Memory): 40 entries × 4 bytes = <b>160 B</b></p>
+          <div class="oam-entry">
+            <span><b>Y</b>position</span><span><b>X</b>position</span><span><b>Tile</b>tile number</span><span><b>Attributes</b>X/Y flip · palette · priority</span>
+          </div>
+          <p class="oam-why">At the start of every line, the PPU scans the entire OAM (80 cycles) and keeps the <b>first 10</b> sprites that overlap that line.</p>
+          <p class="oam-gbs">In GB Studio a 16×16 actor = <b>2 sprites</b> of 8×16, so just <b>5 actors in one row</b> hit the limit.</p>
+        </div>
+      </div>
+      <div class="win hblank-win" data-step="4">
+        <div class="win-bar"><span>hblank.exe</span><i></i><i></i><i></i></div>
+        <div class="win-body">
+          <div class="line-modes"><span class="m-oam">OAM<small>80</small></span><span class="m-draw">drawing<small>172–289</small></span><span class="m-hblank">HBlank<small>87–204</small></span><i class="line-dot"></i></div>
+          <p><b>HBlank</b> is the pause after each line is drawn. The PPU isn’t reading the registers then, so you can change them: <b>background scroll (SCX / SCY)</b>, palette, Window position.</p>
+          <p>A different SCX on every line = <b>a wavy screen</b>.</p>
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. GRAPHICS -->
+  <section class="slide" data-scene="graphics" data-part="PART I · GAME BOY" data-title="A few words about graphics" data-steps="3">
+    <div class="col-left narrow">
+      <p class="kicker">§ 06 · pixel art</p>
+      <h2 class="title-md">A few words<br>about <em>graphics</em></h2>
+      <ul class="bullets">
+        <li><b>8×8 grid</b> and <b>reuse tiles</b>: only unique ones count.</li>
+        <li><b>Exactly 4 colors:</b>
+          <span class="swatches"><i style="--c:#071821">#071821</i><i style="--c:#306850">#306850</i><i style="--c:#86C06C">#86C06C</i><i style="--c:#E0F8CF">#E0F8CF</i></span></li>
+        <li data-step="3"><b>Dithering</b> = the illusion of extra shades.</li>
+      </ul>
+      <div class="badges" data-step="3">
+        <span class="b88 b-a">PISKEL<small>free · web</small></span>
+        <span class="b88 b-b">ASEPRITE<small>$ · gold standard</small></span>
+        <span class="b88 b-c">LIBRESPRITE<small>open source</small></span>
+      </div>
+    </div>
+    <div class="tiles-wrap">
+      <div class="win">
+        <div class="win-bar"><span>mage_1_1_bg.png · 160×144</span><i></i><i></i><i></i></div>
+        <div class="win-body tiles-body">
+          <canvas id="tiles-canvas" width="640" height="576"></canvas>
+          <canvas id="dither-canvas" width="288" height="288" data-step="3"></canvas>
+        </div>
+      </div>
+      <p class="tile-count mono" data-step="1"><span id="tile-total">360</span> 8×8 cells → <b><span id="tile-unique">…</span> unique tiles</b> <span class="dim" id="tile-saved"></span></p>
+    </div>
+  </section>
+
+  <!-- 7. SOUND -->
+  <section class="slide" data-scene="sound" data-part="PART I · GAME BOY" data-title="A few words about sound" data-steps="5">
+    <div class="col-left sound-left">
+      <p class="kicker">§ 07 · sound</p>
+      <h2 class="title-md">A few words<br>about <em>sound</em></h2>
+      <ul class="bullets">
+        <li><b>4 channels</b>, each plays <b>one note at a time</b>.</li>
+        <li>Each channel separately: <b>left / right / both</b> (stereo in headphones).</li>
+        <li data-step="5">In GB Studio: a <b>built-in music editor</b> (piano roll or tracker) and sound effects in scripts.</li>
+      </ul>
+      <button class="b88 apu-all" data-step="5">▶ ALL TOGETHER<small>4 channels · key 5</small></button>
+    </div>
+    <div class="apu-grid">
+      <div class="win apu-ch" data-ch="1" data-step="1" title="click to listen">
+        <div class="win-bar"><span>CH1 · PULSE 1</span><em class="apu-play">▶ 1</em><i></i><i></i><i></i></div>
+        <div class="win-body">
+          <canvas width="880" height="330"></canvas>
+          <p class="apu-tag mono"></p>
+          <p class="apu-role"><b>Melody and effects</b>square wave, 4 duty cycles + <b>sweep</b>: a smooth pitch change (jump, coin)</p>
+        </div>
+      </div>
+      <div class="win apu-ch" data-ch="2" data-step="2" title="click to listen">
+        <div class="win-bar"><span>CH2 · PULSE 2</span><em class="apu-play">▶ 2</em><i></i><i></i><i></i></div>
+        <div class="win-body">
+          <canvas width="880" height="330"></canvas>
+          <p class="apu-tag mono"></p>
+          <p class="apu-role"><b>Harmony, second melody</b>the same wave, <b>no sweep</b>; an envelope fades the note out</p>
+        </div>
+      </div>
+      <div class="win apu-ch" data-ch="3" data-step="3" title="click to listen">
+        <div class="win-bar"><span>CH3 · WAVE</span><em class="apu-play">▶ 3</em><i></i><i></i><i></i></div>
+        <div class="win-body">
+          <canvas width="880" height="330"></canvas>
+          <p class="apu-tag mono"></p>
+          <p class="apu-role"><b>Bass and soft tones</b><b>custom waveform</b>: 32 samples, 4 bits each</p>
+        </div>
+      </div>
+      <div class="win apu-ch" data-ch="4" data-step="4" title="click to listen">
+        <div class="win-bar"><span>CH4 · NOISE</span><em class="apu-play">▶ 4</em><i></i><i></i><i></i></div>
+        <div class="win-body">
+          <canvas width="880" height="330"></canvas>
+          <p class="apu-tag mono"></p>
+          <p class="apu-role"><b>Drums, explosions, footsteps</b><b>noise</b> from an LFSR register: hissing or metallic</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. TOOLS -->
+  <section class="slide" data-scene="tools" data-part="PART I · GAME BOY" data-title="How to make Game Boy games">
+    <div class="col-left">
+      <p class="kicker">§ 08 · tools</p>
+      <h2 class="title-md">How to make games<br>for the <em>Game Boy</em></h2>
+      <div class="win">
+        <div class="win-bar"><span>tools.htm</span><i></i><i></i><i></i></div>
+        <table class="retro-table tools-table">
+          <thead><tr><th>Tool</th><th>How</th><th>Character</th></tr></thead>
+          <tbody>
+            <tr data-step="1"><td>RGBDS</td><td>assembly</td><td>full control, just like in the ’90s</td></tr>
+            <tr data-step="2"><td>GBDK-2020</td><td>C</td><td>functions instead of registers, a compromise</td></tr>
+            <tr data-step="3"><td>GB Studio</td><td>visual <span class="dim">(+ optional C)</span></td><td>a real <code>.gb</code> ROM, focus on the game</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. GB STUDIO -->
+  <section class="slide" data-scene="gbstudio" data-part="PART I · GAME BOY" data-title="GB Studio 4.3.0 – overview">
+    <div class="col-left">
+      <p class="kicker">§ 09 · overview</p>
+      <h2 class="title-md">GB Studio <em>4.3.0</em> <span class="new">NEW!</span></h2>
+      <div class="win">
+        <div class="win-bar"><span>pros_cons.txt</span><i></i><i></i><i></i></div>
+        <table class="retro-table proscons">
+          <thead><tr><th>✔ Pros</th><th>✘ Cons</th></tr></thead>
+          <tbody>
+            <tr><td>Free, open source</td><td data-step="1">No pixel art editor</td></tr>
+            <tr><td>Drag &amp; drop editor</td><td data-step="1">Performance isn’t ideal</td></tr>
+            <tr><td>Built-in music editor</td><td data-step="1">Hard limits (actors, tiles…)</td></tr>
+            <tr><td>Block-based scripting</td><td></td></tr>
+            <tr><td>Export: <code>.gb</code>, web (phones too), Analogue Pocket</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. SCENE TYPES -->
+  <section class="slide" data-scene="scenes" data-part="PART I · GAME BOY" data-title="Scene types">
+    <p class="kicker">§ 10 · scene types</p>
+    <h2 class="title-md">Scene <em>types</em></h2>
+    <div class="scene-grid">
+      <figure class="scene-card"><img class="px" src="assets/game/fin.png" data-pal="deamon" alt=""><figcaption><b>Logo</b>a static screen, no player</figcaption></figure>
+      <figure class="scene-card"><img class="px" src="assets/game/topdown.png" alt=""><figcaption><b>Top Down 2D</b>seen from above, grid movement in 4 directions <span class="dim">(Pokémon)</span></figcaption></figure>
+      <figure class="scene-card"><img class="px" data-todo="scene-platformer.png" alt=""><figcaption><b>Platformer</b>gravity and jumping, physics tuned with sliders <span class="dim">(Mario)</span></figcaption></figure>
+      <figure class="scene-card"><img class="px" src="assets/game/screen_2.png" alt=""><figcaption><b>Adventure</b>seen from above, free movement in 8 directions</figcaption></figure>
+      <figure class="scene-card"><img class="px" data-todo="scene-shmup.png" alt=""><figcaption><b>Shoot ’Em Up</b>automatic scrolling <span class="dim">(shmup)</span></figcaption></figure>
+      <figure class="scene-card"><img class="px" data-todo="scene-pointnclick.png" alt=""><figcaption><b>Point and Click</b>a cursor instead of a character</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ============================================================ PART II -->
+
+  <!-- 11. GAME WORLD -->
+  <section class="slide live" data-scene="world" data-part="PART II · GB STUDIO LIVE" data-title="Game World">
+    <p class="kicker">§ 11 · part II · live</p>
+    <p class="live-prompt"></p>
+    <h2 class="title-md">Game <em>World</em></h2>
+    <div class="win live-visual">
+      <div class="win-bar"><span>storyboard.png</span><i></i><i></i><i></i></div>
+      <div class="win-body"><img class="px storyboard" src="assets/game/storyboard.png" alt="storyboard"></div>
+    </div>
+  </section>
+
+  <!-- 12. SPRITES -->
+  <section class="slide live" data-scene="sprites" data-part="PART II · GB STUDIO LIVE" data-title="Sprites">
+    <p class="kicker">§ 12 · part II · live</p>
+    <p class="live-prompt"></p>
+    <h2 class="title-md"><em>Sprites</em></h2>
+    <div class="win live-visual">
+      <div class="win-bar"><span>player.png</span><i></i><i></i><i></i></div>
+      <div class="win-body sprite-frames">
+        <figure><div class="sprite-cell"><div class="sprite-img" style="--f:0"></div></div><figcaption>frame 1</figcaption></figure>
+        <figure><div class="sprite-cell"><div class="sprite-img" style="--f:1"></div></div><figcaption>frame 2</figcaption></figure>
+        <figure><div class="sprite-cell"><div class="sprite-img" style="--f:2"></div><div class="bbox"><span>bounding box</span></div></div><figcaption>frame 3 + collision</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13. PALETTES -->
+  <section class="slide live" data-scene="palettes" data-part="PART II · GB STUDIO LIVE" data-title="Palettes" data-steps="1">
+    <p class="kicker">§ 13 · part II · live</p>
+    <p class="live-prompt"></p>
+    <h2 class="title-md"><em>Palettes</em></h2>
+    <div class="palette-row">
+      <figure class="polaroid tilt-l"><img src="assets/game/screen_1_gb.jpg" alt=""><figcaption>the same scene · Game Boy</figcaption></figure>
+      <figure class="polaroid tilt-r" data-step="1"><img src="assets/game/screen_2_gbc.jpg" alt=""><figcaption>· Game Boy Color</figcaption></figure>
+      <div class="pal-swatches">
+        <p class="mono small">DMG</p>
+        <span class="swatches"><i style="--c:#E0F8CF"></i><i style="--c:#86C06C"></i><i style="--c:#306850"></i><i style="--c:#071821"></i></span>
+        <p class="mono small" data-step="1">GBC · “Deamon” palette</p>
+        <span class="swatches" data-step="1"><i style="--c:#a563bd"></i><i style="--c:#732973"></i><i style="--c:#4a1063"></i><i style="--c:#311031"></i></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14. DIALOGUE -->
+  <section class="slide live" data-scene="dialogue" data-part="PART II · GB STUDIO LIVE" data-title="Dialogue">
+    <p class="kicker">§ 14 · part II · live</p>
+    <p class="live-prompt"></p>
+    <h2 class="title-md"><em>Dialogue</em></h2>
+    <div class="dialog-row">
+      <div class="win">
+        <div class="win-bar"><span>frame.png · 9-slice</span><i></i><i></i><i></i></div>
+        <div class="win-body"><div class="frame-zoom"><img class="px" src="assets/game/frame.png" data-pal="deamon" alt=""><span class="grid9"></span></div></div>
+      </div>
+      <div class="win">
+        <div class="win-bar"><span>gbs-mono.png · 8×8 font</span><i></i><i></i><i></i></div>
+        <div class="win-body"><img class="px font-sheet" src="assets/game/gbs-mono.png" data-pal="deamon" alt=""></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15. SCRIPTING -->
+  <section class="slide live" data-scene="scripting" data-part="PART II · GB STUDIO LIVE" data-title="Scripting">
+    <p class="kicker">§ 15 · part II · live</p>
+    <p class="live-prompt"></p>
+    <h2 class="title-md"><em>Scripting</em></h2>
+    <div class="script-row">
+      <div class="win events">
+        <div class="win-bar"><span>Penalise Rotten Apple</span><i></i><i></i><i></i></div>
+        <div class="win-body">
+          <div class="ev">Actor Set Position <span>player → (9, 12)</span></div>
+          <div class="ev ev-b">Scene Update Pause</div>
+          <div class="ev">Actor Set Animation Speed <span>player · 255</span></div>
+          <div class="ev ev-c">Play Sound Effect</div>
+          <div class="ev ev-c">Camera Shake <span>0.2 s · horizontal</span></div>
+          <div class="ev ev-b">Wait <span>1 s</span></div>
+          <div class="ev">Actor Set Animation Speed <span>player · 15</span></div>
+          <div class="ev ev-b">Scene Update Resume</div>
+        </div>
+      </div>
+      <div class="hooks">
+        <p><b>Scene</b> On Init</p>
+        <p><b>Scene</b> no On Update: use an invisible actor or a thread</p>
+        <p><b>Cooperative threads</b> on a single core</p>
+        <p><b>Actor</b> On Interact · On Hit · On Update <em class="warn">every frame: expensive!</em></p>
+        <p><b>Trigger</b> On Enter · On Leave</p>
+        <p><b>Variables</b> global / local / temporary · 16-bit</p>
+        <p><b>Logic</b> If · Switch · Loop · Save / Load</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16. CUSTOM SCRIPTS -->
+  <section class="slide live" data-scene="custom" data-part="PART II · GB STUDIO LIVE" data-title="Custom Scripts">
+    <p class="kicker">§ 16 · part II · live</p>
+    <p class="live-prompt"></p>
+    <h2 class="title-md">Call <em>Script</em></h2>
+    <div class="script-row">
+      <div class="win events">
+        <div class="win-bar"><span>SockCollisionLogic</span><i></i><i></i><i></i></div>
+        <div class="win-body">
+          <div class="ev ev-b">If <span>$CurrentSock == 0</span></div>
+          <div class="ev ev-in ev-call">Call Script <span>Collect Sock (Actor A…F, $My Sock Id)</span></div>
+          <div class="ev ev-in">Set <span>$MatchingSock = $Matching Sock Id</span></div>
+          <div class="ev ev-b">Else If <span>$MatchingSock == $My Sock Id</span></div>
+          <div class="ev ev-in ev-call">Call Script <span>Collect Sock</span></div>
+          <div class="ev ev-in">Set <span>$CurrentSock = 0 · $MatchingSock = 0</span></div>
+          <div class="ev ev-b">Else</div>
+          <div class="ev ev-in ev-call">Call Script <span>RestoreSock (Actor A…F)</span></div>
+          <div class="ev ev-in ev-c">Play Sound Effect</div>
+        </div>
+      </div>
+      <div class="hooks">
+        <p><b>Call Script</b> shared logic called from many places</p>
+        <p><b>Parameters</b> variables, actors</p>
+        <p><b>No return</b> pass the result through a variable</p>
+        <p><b>No arrays</b> you can use the Deck Management Plugin</p>
+        <p><b>No recursion</b></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17. DEBUGGER -->
+  <section class="slide live" data-scene="debugger" data-part="PART II · GB STUDIO LIVE" data-title="Debugger">
+    <p class="kicker">§ 17 · part II · live</p>
+    <p class="live-prompt"></p>
+    <h2 class="title-md"><em>Debugger</em></h2>
+    <div class="script-row">
+      <div class="win">
+        <div class="win-bar"><span>Debugger</span><i></i><i></i><i></i></div>
+        <div class="win-body"><img class="debug-shot" src="assets/game/debugger.png" alt=""></div>
+      </div>
+      <div class="hooks">
+        <p><b>Run the game</b> → watch variables live</p>
+        <p><b>Memory</b> ROM / RAM usage</p>
+        <p><b>Assets</b> GB Studio slices graphics into tiles by itself, removes duplicates and warns you about limits</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ PART III -->
+
+  <!-- 18. EJECT -->
+  <section class="slide" data-scene="eject" data-part="PART III · WRAP-UP" data-title="Ejecting – going beyond the editor" data-steps="1">
+    <div class="col-left">
+      <p class="kicker">§ 18 · eject</p>
+      <h2 class="title-md"><em>Ejecting</em>:<br>going beyond the editor</h2>
+      <ul class="bullets">
+        <li><b>Eject Engine</b> → the engine (C + asm) is copied to <code>assets/engine</code>, edit it however you like.</li>
+        <li><b>Plugins</b>: your own blocks without ejecting the whole engine.</li>
+        <li data-step="1">Possibilities: custom physics, camera and raster effects, parallax, audio, save format, new scene types.</li>
+        <li data-step="1">Web export still works</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 19. HOW TO PLAY + JAM -->
+  <section class="slide" data-scene="play" data-part="PART III · WRAP-UP" data-title="How to play it + game jam">
+    <p class="kicker">§ 19 · play · jam</p>
+    <h2 class="title-md">How to play</h2>
+    <div class="play-grid">
+      <div class="win">
+        <div class="win-bar"><span>where_to_play.txt</span><i></i><i></i><i></i></div>
+        <ul class="win-body bullets compact">
+          <li><b>Emulators</b>: mGBA, SameBoy, Emulicious…</li>
+          <li><b>Web build</b>: phones too, with touch controls</li>
+          <li><b>FPGA</b>: Analogue Pocket, ModRetro Chromatic</li>
+          <li><b>A real Game Boy</b> + a flash cart</li>
+        </ul>
+      </div>
+      <div class="win" data-step="1">
+        <div class="win-bar"><span>why_jam.txt</span><i></i><i></i><i></i></div>
+        <ul class="win-body bullets compact">
+          <li>Focus on <b>gameplay</b>, not technicalities</li>
+          <li>Timeless graphics</li>
+          <li>A game <b>anyone can play on anything</b></li>
+        </ul>
+      </div>
+    </div>
+    <div class="photos">
+      <figure class="polaroid tilt-l"><img src="assets/game/screen_1_gb.jpg" alt=""><figcaption>Game Boy</figcaption></figure>
+      <figure class="polaroid tilt-r"><img src="assets/game/screen_2_gbc.jpg" alt=""><figcaption>Game Boy Color</figcaption></figure>
+      <figure class="polaroid tilt-l2"><img src="assets/game/screen_3_pocket.jpg" alt=""><figcaption>Analogue Pocket</figcaption></figure>
+      <figure class="polaroid tilt-l2"><img src="assets/game/phone.png" alt=""><figcaption>Phone</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 20. THE END -->
+  <section class="slide" data-scene="end" data-part="PART III · WRAP-UP" data-title="Summary and Q&amp;A">
+    <div class="col-left">
+      <p class="kicker">§ 20 · the end</p>
+      <h1 class="title-xl">Thanks!<br><em>Questions?</em></h1>
+      <div class="end-links">
+        <div class="win qr-box">
+          <div class="win-bar"><span>play.url</span><i></i><i></i><i></i></div>
+          <div class="win-body qr-body"><canvas id="qr" width="232" height="232"></canvas>
+            <div><p class="mono">aare.itch.io/<br>foul-deamon-i-command-thee</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2000-style footer -->
+  <footer class="footer">
+  </footer>
+  <div class="progress" id="progress"></div>
+
+  <!-- sitemap (O key) -->
+  <nav class="sitemap" id="sitemap" hidden>
+    <div class="win">
+      <div class="win-bar"><span>SITEMAP · sitemap.htm</span><i></i><i></i><i></i></div>
+      <ol class="win-body" id="sitemap-list"></ol>
+    </div>
+  </nav>
+</div>
+
+<div class="blackout" id="blackout" hidden></div>
+<div class="crt"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
